@@ -1,0 +1,44 @@
+-- =============================================
+-- RETAIL BACKEND – DATABASE SETUP
+-- Run as postgres superuser
+-- =============================================
+
+-- 1. Drop existing DB/user if they exist (safe for fresh start)
+DROP DATABASE IF EXISTS retail_db;
+DROP USER IF EXISTS retail_user;
+
+-- 2. Create the database with best settings
+CREATE DATABASE retail_db
+    WITH
+    OWNER = postgres
+    ENCODING = 'UTF8'
+    LC_COLLATE = 'C'
+    LC_CTYPE = 'C'
+    TEMPLATE = template0
+    CONNECTION LIMIT = -1;
+
+-- 3. Create dedicated application user
+CREATE USER retail_user WITH CONNECTION LIMIT 50
+    ENCRYPTED PASSWORD 'tms@2025'
+    LOGIN
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOREPLICATION;
+
+-- 4. Grant full privileges + ownership
+GRANT ALL PRIVILEGES ON DATABASE retail_db TO retail_user;
+ALTER DATABASE retail_db OWNER TO retail_user;
+
+-- 5. Connect to the new DB and set default privileges
+    \c retail_db
+
+-- Grant future tables, sequences, etc.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO retail_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO retail_user;
+
+-- Optional: Create schema (if you want to organize later)
+-- CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION retail_user;
+
+-- Done!
+\echo 'retail_db created and owned by retail_user'
