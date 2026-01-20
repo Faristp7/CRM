@@ -1,44 +1,77 @@
 "use client";
 
+import { useState } from "react";
+import { Plus, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { GenericDataTable } from "@/components/tables/generic-data-table";
-import { AlertTriangle } from "lucide-react";
-import { mockAccessories, Accessory } from "@/mock/data";
+import {
+  mockAccessoryInventory,
+  AccessoryInventory,
+} from "@/mock/inventory/data";
+import { cn } from "@/lib/utils";
 
 export default function AccessoriesPage() {
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const filteredData = mockAccessoryInventory.filter((item) => {
+    return (
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Accessories</h1>
-        <p className="text-muted-foreground mt-1">
-          Track case, charger, and audio stock levels.
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Accessories</h1>
+          <p className="text-muted-foreground mt-1">
+            Track cases, chargers, and other stock levels.
+          </p>
+        </div>
+        <button
+          onClick={() => router.push("/inventory/accessories/new")}
+          className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-bold hover:opacity-90 transition-opacity"
+        >
+          <Plus size={20} />
+          Add Accessory
+        </button>
       </div>
 
-      <GenericDataTable<Accessory>
-        title="Accessory Inventory"
-        data={mockAccessories}
+      <GenericDataTable<AccessoryInventory>
+        title="Stock Management"
+        data={filteredData}
+        onRowClick={(item) => router.push(`/inventory/accessories/${item.id}`)}
         columns={[
-          { header: "ID", accessor: "id" },
           { header: "Name", accessor: "name", className: "font-bold" },
           { header: "Category", accessor: "category" },
           {
             header: "Stock",
-            accessor: (item) => (
-              <div className="flex items-center gap-2">
-                <span
-                  className={item.stock < 15 ? "text-rose-500 font-bold" : ""}
-                >
-                  {item.stock}
-                </span>
-                {item.stock < 15 && (
-                  <AlertTriangle size={12} className="text-rose-500" />
-                )}
-              </div>
-            ),
+            accessor: (item) => {
+              const IsLow = item.stock <= item.lowStockThreshold;
+              return (
+                <div className="flex items-center gap-2">
+                  <span className={IsLow ? "text-rose-500 font-bold" : ""}>
+                    {item.stock}
+                  </span>
+                  {IsLow && (
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 text-[10px] font-black uppercase border border-rose-500/20">
+                      <AlertTriangle size={10} />
+                      Low
+                    </div>
+                  )}
+                </div>
+              );
+            },
           },
           {
-            header: "Price",
-            accessor: (item) => `₹${item.price.toLocaleString()}`,
+            header: "Cost Price",
+            accessor: (item) => `₹${item.costPrice.toLocaleString()}`,
+          },
+          {
+            header: "Selling Price",
+            accessor: (item) => `₹${item.sellingPrice.toLocaleString()}`,
           },
         ]}
       />
